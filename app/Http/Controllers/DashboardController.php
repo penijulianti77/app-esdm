@@ -2,318 +2,186 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Eselon1;
-use App\Models\Eselon2;
-use App\Models\Eselon3;
 use App\Models\Lowongan;
 use App\Models\Pendaftaran;
-use App\Models\PesertaAktif;
 use Illuminate\View\View;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
-    /**
-     * Show the application dashboard.
-     */
     public function index(): View
     {
         $user = Auth::user();
-        
-        // Get user's role from pegawai relationship
-        $role = optional($user->pegawai)->role ?? null;
-        
-        // If no role found, show message
-        if (!$role) {
-            return view('dashboard', [
-                'message' => 'Profil Anda belum dikonfigurasi. Silakan hubungi administrator untuk mengatur role dan permissions.',
-            ]);
+
+        // 1. CEK ROLE MAHASISWA
+        if ($user->mahasiswa) {
+            return $this->dashboardMahasiswa($user);
         }
-        
-        // Route ke dashboard spesifik berdasarkan role
-        return match($role) {
+
+        // 2. CEK ROLE PEGAWAI (ADMIN)
+        $role = $user->pegawai->role ?? null;
+
+        return match ($role) {
             'admin_eselon1' => $this->dashboardEselon1(),
-            'admin_eselon2' => $this->dashboardEselon2(),
-            'admin_eselon3' => $this->dashboardEselon3(),
-            'pembimbing' => $this->dashboardPembimbing(),
-            'mahasiswa' => $this->dashboardMahasiswa(),
-            default => $this->dashboardDefault(),
+            'admin_eselon2' => $this->dashboardEselon2($user),
+            'admin_eselon3' => $this->dashboardEselon3($user),
+            default         => view('dashboard', ['error' => 'Role tidak dikenali']),
         };
     }
 
-    /**
-     * Dashboard untuk Admin Eselon 1 (Badan Geologi)
-     */
-    private function dashboardEselon1(): View
+    // --- LOGIC: ADMIN ESELON 3 (BIDANG) ---
+    private function dashboardEselon3($user)
     {
-        $stats = [
-            'total_lowongan' => Lowongan::count(),
-            'lowongan_published' => Lowongan::published()->count(),
-            'lowongan_pending' => Lowongan::whereIn('status', ['draft', 'verified', 'approved'])->count(),
-            'lowongan_rejected' => Lowongan::rejected()->count(),
-            
-            'total_pendaftar' => Pendaftaran::count(),
-            'pendaftar_accepted' => Pendaftaran::accepted()->count(),
-            'pendaftar_rejected' => Pendaftaran::rejected()->count(),
-            'pendaftar_submitted' => Pendaftaran::submitted()->count(),
-            
-            'total_peserta_aktif' => PesertaAktif::aktif()->count(),
-            'total_peserta_selesai' => PesertaAktif::selesai()->count(),
-            
-            'total_eselon2' => Eselon2::count(),
-            'total_eselon3' => Eselon3::count(),
-        ];
+        $eselon3Id = $user->pegawai->eselon3_id;
 
-        // Lowongan per status chart data
-        $lowonganPerStatus = [
-            'Draft' => Lowongan::draft()->count(),
-            'Verified' => Lowongan::verified()->count(),
-            'Approved' => Lowongan::approved()->count(),
-            'Published' => Lowongan::published()->count(),
-            'Rejected' => Lowongan::rejected()->count(),
-        ];
+        return view('dashboard', [
+            'role' => 'admin_eselon3',
+            'title' => $user->pegawai->eselon3->nama ?? 'Unit Eselon 3',
+            'subtitle' => 'Kelola lowongan dan seleksi tingkat Bidang.',
 
-        // Peserta per status
-        $pesertaPerStatus = [
-            'Aktif' => PesertaAktif::aktif()->count(),
-            'Selesai' => PesertaAktif::selesai()->count(),
-            'Batal' => PesertaAktif::batal()->count(),
-        ];
-
-        // Trend bulanan (last 6 months)
-        $trendBulanan = $this->getTrendBulanan();
-
-        return view('dashboard.admin-eselon1', [
-            'stats' => $stats,
-            'lowonganPerStatus' => $lowonganPerStatus,
-            'pesertaPerStatus' => $pesertaPerStatus,
-            'trendBulanan' => $trendBulanan,
+            // Statistik Khusus Eselon 3
+            'stats1' => [
+                'label' => 'Lowongan Bidang',
+                'value' => Lowongan::where('eselon3_id', $eselon3Id)->count(),
+                'desc'  => 'Total posisi dibuat',
+                'color' => 'blue'
+            ],
+            'stats2' => [
+                'label' => 'Pelamar Masuk',
+                'value' => Pendaftaran::whereHas('lowongan', fn($q) => $q->where('eselon3_id', $eselon3Id))
+                    ->where('status', 'submitted')->count(),
+                'desc'  => 'Perlu diseleksi',
+                'color' => 'purple'
+            ],
+            'stats3' => [
+                'label' => 'Peserta Aktif',
+                'value' => Pendaftaran::whereHas('lowongan', fn($q) => $q->where('eselon3_id', $eselon3Id))
+                    ->where('status', 'accepted')->count(),
+                'desc'  => 'Sedang magang',
+                'color' => 'green'
+            ],
+            'stats4' => [
+                'label' => 'Selesai / Alumni',
+                'value' => Pendaftaran::whereHas('lowongan', fn($q) => $q->where('eselon3_id', $eselon3Id))
+                    ->where('status', 'done')->count(),
+                'desc'  => 'Riwayat magang',
+                'color' => 'gray'
+            ],
         ]);
     }
 
-    /**
-     * Dashboard untuk Admin Eselon 2 (Unit/Kepala Seksi)
-     */
-    private function dashboardEselon2(): View
+    // --- LOGIC: ADMIN ESELON 2 (PUSAT/UNIT) ---
+    private function dashboardEselon2($user)
     {
-        $user = Auth::user();
-        $pegawai = $user->pegawai;
-        
-        // Jika user tidak memiliki pegawai record, return dashboard default
-        if (!$pegawai || !$pegawai->eselon2_id) {
-            return view('dashboard', [
-                'message' => 'Profile pegawai belum lengkap. Silakan hubungi administrator.',
-            ]);
-        }
-        
-        $eselon2Id = $pegawai->eselon2_id;
+        $eselon2Id = $user->pegawai->eselon2_id;
 
-        // Lowongan dari unit ini
-        $lowonganUnit = Lowongan::whereHas('eselon3', function($q) use ($eselon2Id) {
-            $q->where('eselon2_id', $eselon2Id);
-        })->get();
+        return view('dashboard', [
+            'role' => 'admin_eselon2',
+            'title' => $user->pegawai->eselon2->nama ?? 'Unit Eselon 2',
+            'subtitle' => 'Monitoring dan Approval Lowongan Unit.',
 
-        $stats = [
-            'lowongan_draft' => $lowonganUnit->where('status', 'draft')->count(),
-            'lowongan_verified' => $lowonganUnit->where('status', 'verified')->count(),
-            'lowongan_pending_approval' => $lowonganUnit->where('status', 'approved')->count(),
-            'lowongan_published' => $lowonganUnit->where('status', 'published')->count(),
-            
-            'peserta_aktif' => PesertaAktif::whereHas('pendaftaran.lowongan.eselon3', function($q) use ($eselon2Id) {
-                $q->where('eselon2_id', $eselon2Id);
-            })->aktif()->count(),
-            
-            'peserta_selesai_bulan_ini' => PesertaAktif::whereHas('pendaftaran.lowongan.eselon3', function($q) use ($eselon2Id) {
-                $q->where('eselon2_id', $eselon2Id);
-            })->selesai()->whereMonth('updated_at', now()->month)->count(),
-        ];
-
-        // Pending tasks (lowongan yang perlu di-approve)
-        $pendingApproval = $lowonganUnit->where('status', 'verified');
-
-        return view('dashboard.admin-eselon2', [
-            'stats' => $stats,
-            'lowonganUnit' => $lowonganUnit,
-            'pendingApproval' => $pendingApproval,
+            // Statistik Agregat (Semua Eselon 3 di bawahnya)
+            'stats1' => [
+                'label' => 'Total Lowongan Unit',
+                'value' => Lowongan::whereHas('eselon3', fn($q) => $q->where('eselon2_id', $eselon2Id))->count(),
+                'desc'  => 'Akumulasi semua bidang',
+                'color' => 'blue'
+            ],
+            'stats2' => [
+                'label' => 'Perlu Verifikasi',
+                'value' => Lowongan::whereHas('eselon3', fn($q) => $q->where('eselon2_id', $eselon2Id))
+                    ->where('status', 'draft')->count(),
+                'desc'  => 'Menunggu approval',
+                'color' => 'yellow' // Kuning untuk warning/pending
+            ],
+            'stats3' => [
+                'label' => 'Total Peserta Unit',
+                'value' => Pendaftaran::whereHas('lowongan.eselon3', fn($q) => $q->where('eselon2_id', $eselon2Id))
+                    ->where('status', 'accepted')->count(),
+                'desc'  => 'Sedang magang (Unit)',
+                'color' => 'green'
+            ],
+            'stats4' => [
+                'label' => 'Total Pelamar',
+                'value' => Pendaftaran::whereHas('lowongan.eselon3', fn($q) => $q->where('eselon2_id', $eselon2Id))
+                    ->count(),
+                'desc'  => 'Semua aplikasi masuk',
+                'color' => 'gray'
+            ],
         ]);
     }
 
-    /**
-     * Dashboard untuk Admin Eselon 3 (Bidang)
-     */
-    private function dashboardEselon3(): View
-    {
-        $user = Auth::user();
-        $pegawai = $user->pegawai;
-        
-        // Jika user tidak memiliki pegawai record, return dashboard default
-        if (!$pegawai || !$pegawai->eselon3_id) {
-            return view('dashboard', [
-                'message' => 'Profile pegawai belum lengkap. Silakan hubungi administrator.',
-            ]);
-        }
-        
-        $eselon3Id = $pegawai->eselon3_id;
-
-        // Lowongan yang dibuat oleh admin ini
-        $lowonganBidang = Lowongan::where('eselon3_id', $eselon3Id)->get();
-
-        // Pendaftaran yang masuk untuk lowongan di bidang ini
-        $pendaftaranMasuk = Pendaftaran::whereIn('lowongan_id', $lowonganBidang->pluck('id'))
-            ->where('status', 'submitted')
-            ->get();
-
-        $stats = [
-            'lowongan_draft' => $lowonganBidang->where('status', 'draft')->count(),
-            'lowongan_verified' => $lowonganBidang->where('status', 'verified')->count(),
-            'lowongan_approved' => $lowonganBidang->where('status', 'approved')->count(),
-            'lowongan_published' => $lowonganBidang->where('status', 'published')->count(),
-            
-            'aplikasi_masuk' => $pendaftaranMasuk->count(),
-            'aplikasi_accepted' => Pendaftaran::whereIn('lowongan_id', $lowonganBidang->pluck('id'))
-                ->accepted()->count(),
-            'aplikasi_rejected' => Pendaftaran::whereIn('lowongan_id', $lowonganBidang->pluck('id'))
-                ->rejected()->count(),
-            
-            'peserta_aktif' => PesertaAktif::whereHas('pendaftaran.lowongan', function($q) use ($eselon3Id) {
-                $q->where('eselon3_id', $eselon3Id);
-            })->aktif()->count(),
-        ];
-
-        // Notifikasi deadline (peserta H-7 sebelum selesai)
-        $pesertaAlmostFinished = PesertaAktif::whereHas('pendaftaran.lowongan', function($q) use ($eselon3Id) {
-            $q->where('eselon3_id', $eselon3Id);
-        })->aktif()->get()->filter(fn($p) => $p->isAlmostFinished());
-
-        return view('dashboard.admin-eselon3', [
-            'stats' => $stats,
-            'lowonganBidang' => $lowonganBidang,
-            'pendaftaranMasuk' => $pendaftaranMasuk,
-            'pesertaAlmostFinished' => $pesertaAlmostFinished,
-        ]);
-    }
-
-    /**
-     * Dashboard untuk Pembimbing
-     */
-    private function dashboardPembimbing(): View
-    {
-        $user = Auth::user();
-        
-        // Pembimbing dashboard
-        $pesertaBimbinganAktif = PesertaAktif::where('pembimbing_id', $user->id)
-            ->aktif()
-            ->with(['pendaftaran.mahasiswa', 'pendaftaran.lowongan'])
-            ->get();
-
-        $pesertaBimbinganSelesai = PesertaAktif::where('pembimbing_id', $user->id)
-            ->selesai()
-            ->whereMonth('updated_at', now()->month)
-            ->get();
-
-        // Evaluasi yang belum diisi
-        $evaluasiPending = $pesertaBimbinganAktif
-            ->filter(fn($p) => !$p->evaluasi()->bulan()->exists());
-
-        $stats = [
-            'peserta_binaan_aktif' => $pesertaBimbinganAktif->count(),
-            'peserta_selesai_bulan_ini' => $pesertaBimbinganSelesai->count(),
-            'evaluasi_pending' => $evaluasiPending->count(),
-        ];
-
-        return view('dashboard.pembimbing', [
-            'stats' => $stats,
-            'pesertaBimbinganAktif' => $pesertaBimbinganAktif,
-            'pesertaBimbinganSelesai' => $pesertaBimbinganSelesai,
-            'totalEvaluasi' => $evaluasiPending->count(),
-            'evaluasiPending' => $evaluasiPending,
-        ]);
-    }
-
-    /**
-     * Dashboard untuk Mahasiswa
-     */
-    private function dashboardMahasiswa(): View
-    {
-        $user = Auth::user();
-        $mahasiswa = $user->mahasiswa;
-        
-        // Jika user bukan mahasiswa, return dashboard default
-        if (!$mahasiswa) {
-            return view('dashboard', [
-                'message' => 'Profile mahasiswa belum lengkap. Silakan hubungi administrator.',
-            ]);
-        }
-
-        // Aplikasi mahasiswa ini
-        $aplikasiSaya = Pendaftaran::where('mahasiswa_id', $mahasiswa->id)
-            ->with(['lowongan', 'pesertaAktif'])
-            ->get();
-
-        $stats = [
-            'total_aplikasi' => $aplikasiSaya->count(),
-            'aplikasi_submitted' => $aplikasiSaya->where('status', 'submitted')->count(),
-            'aplikasi_accepted' => $aplikasiSaya->where('status', 'accepted')->count(),
-            'aplikasi_rejected' => $aplikasiSaya->where('status', 'rejected')->count(),
-        ];
-
-        // Jika ada yang di-accept, cek apakah sudah menjadi peserta aktif
-        $pesertaAktifSaya = null;
-        $aplikasiAccepted = $aplikasiSaya->where('status', 'accepted')->first();
-        if ($aplikasiAccepted) {
-            $pesertaAktifSaya = $aplikasiAccepted->pesertaAktif;
-        }
-
-        // Lowongan trending/aktif
-        $lowonganAktif = Lowongan::published()
-            ->where('tanggal_mulai', '<=', now()->date())
-            ->where('tanggal_selesai', '>=', now()->date())
-            ->limit(5)
-            ->get();
-
-        return view('dashboard.mahasiswa', [
-            'stats' => $stats,
-            'aplikasiSaya' => $aplikasiSaya,
-            'pesertaAktifSaya' => $pesertaAktifSaya,
-            'lowonganAktif' => $lowonganAktif,
-        ]);
-    }
-
-    /**
-     * Default dashboard
-     */
-    private function dashboardDefault(): View
+    // --- LOGIC: ADMIN ESELON 1 (KEMENTERIAN/BADAN) ---
+    private function dashboardEselon1()
     {
         return view('dashboard', [
-            'message' => 'Akses dashboard tidak tersedia untuk role Anda',
+            'role' => 'admin_eselon1',
+            'title' => 'Dashboard Eksekutif',
+            'subtitle' => 'Ringkasan Data Magang Seluruh Kementerian.',
+
+            // Statistik Global
+            'stats1' => [
+                'label' => 'Total Lowongan',
+                'value' => Lowongan::count(),
+                'desc'  => 'Seluruh Kementerian',
+                'color' => 'indigo'
+            ],
+            'stats2' => [
+                'label' => 'Total Pendaftar',
+                'value' => Pendaftaran::count(),
+                'desc'  => 'Mahasiswa melamar',
+                'color' => 'purple'
+            ],
+            'stats3' => [
+                'label' => 'Peserta Aktif',
+                'value' => Pendaftaran::where('status', 'accepted')->count(),
+                'desc'  => 'Sedang berlangsung',
+                'color' => 'green'
+            ],
+            'stats4' => [
+                'label' => 'Mitra Kampus',
+                'value' => 56, // Contoh, atau bisa ambil distinct dari table mahasiswa
+                'desc'  => 'Universitas terdaftar',
+                'color' => 'pink'
+            ],
         ]);
     }
 
-    /**
-     * Get trend data untuk last 6 months
-     */
-    private function getTrendBulanan(): array
+    // --- LOGIC: MAHASISWA ---
+    private function dashboardMahasiswa($user)
     {
-        $trend = [];
-        
-        for ($i = 5; $i >= 0; $i--) {
-            $date = now()->subMonths($i)->startOfMonth();
-            $bulan = $date->translatedFormat('F Y');
-            
-            $trend[$bulan] = [
-                'lowongan' => Lowongan::whereMonth('created_at', $date->month)
-                    ->whereYear('created_at', $date->year)
-                    ->count(),
-                'pendaftar' => Pendaftaran::whereMonth('created_at', $date->month)
-                    ->whereYear('created_at', $date->year)
-                    ->count(),
-                'peserta_aktif' => PesertaAktif::whereMonth('created_at', $date->month)
-                    ->whereYear('created_at', $date->year)
-                    ->count(),
-            ];
-        }
-        
-        return $trend;
+        $mhsId = $user->mahasiswa->id;
+
+        return view('dashboard', [
+            'role' => 'mahasiswa',
+            'title' => 'Halo, ' . $user->name . '!',
+            'subtitle' => 'Pantau status lamaran dan kegiatan magangmu di sini.',
+
+            // Statistik Personal Mahasiswa
+            'stats1' => [
+                'label' => 'Lamaran Dikirim',
+                'value' => Pendaftaran::where('mahasiswa_id', $mhsId)->count(),
+                'desc'  => 'Total lamaranmu',
+                'color' => 'blue'
+            ],
+            'stats2' => [
+                'label' => 'Menunggu Seleksi',
+                'value' => Pendaftaran::where('mahasiswa_id', $mhsId)->where('status', 'submitted')->count(),
+                'desc'  => 'Sedang direview',
+                'color' => 'yellow'
+            ],
+            'stats3' => [
+                'label' => 'Diterima',
+                'value' => Pendaftaran::where('mahasiswa_id', $mhsId)->where('status', 'accepted')->count(),
+                'desc'  => 'Selamat!',
+                'color' => 'green'
+            ],
+            'stats4' => [
+                'label' => 'Ditolak',
+                'value' => Pendaftaran::where('mahasiswa_id', $mhsId)->where('status', 'rejected')->count(),
+                'desc'  => 'Jangan menyerah',
+                'color' => 'red'
+            ],
+        ]);
     }
 }

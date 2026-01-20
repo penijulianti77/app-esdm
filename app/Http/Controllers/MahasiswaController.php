@@ -32,48 +32,74 @@ class MahasiswaController extends Controller
     }
 
     /**
-     * Show edit form for admin.
+     * Menampilkan form edit profil.
      */
-    public function edit(Mahasiswa $mahasiswa): View
+    public function edit(string $id = null)
     {
-        $user = Auth::user();
-        $pegawai = $user->pegawai;
-        
-        // Only admin can edit other mahasiswa
-        if (!$pegawai || !in_array($pegawai->role, ['admin_eselon1', 'admin_eselon2', 'admin_eselon3'])) {
-            abort(403, 'Hanya admin yang dapat mengedit data mahasiswa.');
+        $user = auth()->user();
+
+        // SKENARIO 1: Yang login adalah MAHASISWA (Edit Profil Sendiri)
+        if ($user->mahasiswa) {
+            // Abaikan $id dari URL, paksa gunakan data diri sendiri agar aman
+            $mahasiswa = $user->mahasiswa;
+            return view('mahasiswa.edit', compact('mahasiswa'));
         }
 
-        return view('mahasiswa.edit', compact('mahasiswa'));
+        // SKENARIO 2: Yang login adalah ADMIN (Edit Data Orang Lain)
+        if ($user->pegawai && in_array($user->pegawai->role, ['admin_eselon1', 'admin_eselon2', 'admin_eselon3'])) {
+            $mahasiswa = \App\Models\Mahasiswa::findOrFail($id);
+            return view('mahasiswa.edit', compact('mahasiswa'));
+        }
+
+        // Jika bukan keduanya
+        abort(403, 'Anda tidak memiliki akses untuk mengedit data ini.');
     }
 
     /**
-     * Update mahasiswa data.
+     * Menyimpan perubahan data.
      */
-    public function update(Request $request, Mahasiswa $mahasiswa): RedirectResponse
+    public function update(Request $request, string $id = null)
     {
-        $user = Auth::user();
-        $pegawai = $user->pegawai;
-        
-        // Only admin can update
-        if (!$pegawai || !in_array($pegawai->role, ['admin_eselon1', 'admin_eselon2', 'admin_eselon3'])) {
-            abort(403, 'Hanya admin yang dapat mengubah data mahasiswa.');
+        $user = auth()->user();
+        $mahasiswa = null;
+
+        // TENTUKAN TARGET DATA (Siapa yang mau diedit?)
+        if ($user->mahasiswa) {
+            $mahasiswa = $user->mahasiswa; // Mahasiswa edit diri sendiri
+        } elseif ($user->pegawai) {
+            $mahasiswa = \App\Models\Mahasiswa::findOrFail($id); // Admin edit orang lain
+        } else {
+            abort(403);
         }
 
-        $validated = $request->validate([
-            'nama' => 'required|string|max:100',
-            'email' => 'required|email|unique:mahasiswa,email,' . $mahasiswa->id,
-            'no_telp' => 'nullable|string|max:20',
-            'institusi_asal' => 'nullable|string|max:100',
-            'jurusan' => 'nullable|string|max:100',
-            'alamat' => 'nullable|string|max:500',
-            'status' => 'required|in:aktif,tidak_aktif',
+        // VALIDASI INPUT
+        $request->validate([
+            'nama' => 'required|string|max:255',
+            'nim' => 'nullable|string|max:20',
+            'institusi_asal' => 'nullable|string|max:255',
+            'jurusan' => 'nullable|string|max:255',
+            'no_telp' => 'nullable|string|max:15',
+            'alamat' => 'nullable|string',
+            'cv_path' => 'nullable|file|mimes:pdf|max:2048', // Opsional upload CV
         ]);
 
-        $mahasiswa->update($validated);
+        // UPDATE DATA
+        $data = $request->only(['nama', 'nim', 'institusi_asal', 'jurusan', 'no_telp', 'alamat']);
 
-        return redirect()->route('mahasiswa.show', $mahasiswa)
-            ->with('success', 'Data mahasiswa berhasil diperbarui.');
+        // Handle Upload CV (Jika ada)
+        if ($request->hasFile('cv_path')) {
+            $path = $request->file('cv_path')->store('cv_mahasiswa', 'public');
+            $data['cv_path'] = $path;
+        }
+
+        $mahasiswa->update($data);
+
+        // Redirect sesuai role
+        if ($user->mahasiswa) {
+            return redirect()->route('mahasiswa.show')->with('success', 'Profil berhasil diperbarui!');
+        } else {
+            return redirect()->route('mahasiswa.index')->with('success', 'Data mahasiswa berhasil diubah admin.');
+        }
     }
 
     /**

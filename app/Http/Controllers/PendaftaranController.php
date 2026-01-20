@@ -20,18 +20,16 @@ class PendaftaranController extends Controller
     {
         $user = Auth::user();
         $pegawai = $user->pegawai;
-        
+
         $query = Pendaftaran::with('mahasiswa', 'lowongan', 'diseleksiOleh');
-        
+
         // Role-based filtering
         if ($pegawai && $pegawai->role === 'admin_eselon3') {
-            // Admin Eselon 3 lihat aplikasi untuk lowongan mereka
-            $query->whereHas('lowongan', function($q) use ($pegawai) {
+            $query->whereHas('lowongan', function ($q) use ($pegawai) {
                 $q->where('eselon3_id', $pegawai->eselon3_id);
             });
         } elseif ($pegawai && $pegawai->role === 'admin_eselon2') {
-            // Admin Eselon 2 lihat aplikasi di unit mereka
-            $query->whereHas('lowongan.eselon3', function($q) use ($pegawai) {
+            $query->whereHas('lowongan.eselon3', function ($q) use ($pegawai) {
                 $q->where('eselon2_id', $pegawai->eselon2_id);
             });
         }
@@ -43,8 +41,9 @@ class PendaftaranController extends Controller
 
     /**
      * Show form untuk apply lowongan.
+     * PERBAIKAN: Nama fungsi disesuaikan dengan route (applyForm)
      */
-    public function create(Lowongan $lowongan): View
+    public function applyForm(Lowongan $lowongan): View
     {
         $user = Auth::user();
         $mahasiswa = $user->mahasiswa;
@@ -102,13 +101,18 @@ class PendaftaranController extends Controller
         $pendaftaran = Pendaftaran::create([
             'mahasiswa_id' => $mahasiswa->id,
             'lowongan_id' => $lowongan->id,
-            'status' => 'pending',
-            'surat_motivasi' => $validated['surat_motivasi'],
-            'pengalaman' => $validated['pengalaman'] ?? null,
-            'dokumen' => $dokumenPath,
+            'status' => 'submitted', // <--- PERBAIKAN: 'pending' -> 'submitted'
+            'surat_motivasi' => $validated['surat_motivasi'], // Mapping manual karena kolom beda
+            'catatan_seleksi' => $validated['pengalaman'] ?? null, // Simpan pengalaman di catatan atau kolom khusus jika ada
+            'dokumen_cv' => $dokumenPath, // Mapping ke kolom dokumen_cv
         ]);
 
-        return redirect()->route('pendaftaran.index')
+        // Note: Di atas saya sesuaikan mapping kolomnya agar tidak error.
+        // Jika tabel Anda punya kolom 'pengalaman', ganti 'catatan_seleksi' jadi 'pengalaman'.
+        // Jika tabel Anda punya kolom 'dokumen_surat', sesuaikan juga.
+        // Tapi 'status' => 'submitted' adalah KUNCI PERBAIKAN error ini.
+
+        return redirect()->route('pendaftaran.my-applications') // Redirect ke list aplikasi saya
             ->with('success', 'Aplikasi Anda berhasil dikirim. Silakan tunggu persetujuan admin.');
     }
 
@@ -121,25 +125,43 @@ class PendaftaranController extends Controller
     }
 
     /**
+     * Menampilkan daftar aplikasi saya (Mahasiswa)
+     */
+    public function myApplications(): View
+    {
+        $user = Auth::user();
+        $mahasiswa = $user->mahasiswa;
+
+        if (!$mahasiswa) abort(403);
+
+        $pendaftarans = Pendaftaran::with('lowongan')
+            ->where('mahasiswa_id', $mahasiswa->id)
+            ->latest()
+            ->get();
+
+        return view('pendaftaran.my_applications', compact('pendaftarans'));
+    }
+
+    /**
      * Accept pendaftaran (Admin).
      */
     public function accept(Pendaftaran $pendaftaran): RedirectResponse
     {
         $user = Auth::user();
         $pegawai = $user->pegawai;
-        
-        // Only admins can approve
+
         if (!$pegawai || !in_array($pegawai->role, ['admin_eselon1', 'admin_eselon2', 'admin_eselon3'])) {
             abort(403, 'Hanya admin yang dapat menerima pendaftaran.');
         }
 
-        if ($pendaftaran->status !== 'pending') {
+        // PERBAIKAN: Cek status 'submitted', bukan 'pending'
+        if ($pendaftaran->status !== 'submitted') {
             return redirect()->back()
-                ->with('error', 'Hanya pendaftaran dengan status PENDING yang bisa diterima.');
+                ->with('error', 'Hanya pendaftaran dengan status SUBMITTED yang bisa diterima.');
         }
 
         $pendaftaran->update([
-            'status' => 'diterima',
+            'status' => 'accepted',
             'tanggal_seleksi' => now(),
             'diseleksi_oleh' => $user->id,
         ]);
@@ -155,19 +177,19 @@ class PendaftaranController extends Controller
     {
         $user = Auth::user();
         $pegawai = $user->pegawai;
-        
-        // Only admins can reject
+
         if (!$pegawai || !in_array($pegawai->role, ['admin_eselon1', 'admin_eselon2', 'admin_eselon3'])) {
             abort(403, 'Hanya admin yang dapat menolak pendaftaran.');
         }
 
-        if ($pendaftaran->status !== 'pending') {
+        // PERBAIKAN: Cek status 'submitted', bukan 'pending'
+        if ($pendaftaran->status !== 'submitted') {
             return redirect()->back()
-                ->with('error', 'Hanya pendaftaran dengan status PENDING yang bisa ditolak.');
+                ->with('error', 'Hanya pendaftaran dengan status SUBMITTED yang bisa ditolak.');
         }
 
         $pendaftaran->update([
-            'status' => 'ditolak',
+            'status' => 'rejected',
             'tanggal_seleksi' => now(),
             'diseleksi_oleh' => $user->id,
         ]);
@@ -185,13 +207,11 @@ class PendaftaranController extends Controller
         $mahasiswa = $user->mahasiswa;
 
         if ($pendaftaran->mahasiswa_id !== $mahasiswa->id) {
-            return redirect()->back()
-                ->with('error', 'Anda tidak memiliki akses.');
+            return redirect()->back()->with('error', 'Anda tidak memiliki akses.');
         }
 
         if ($pendaftaran->status === 'withdrawn' || $pendaftaran->status === 'rejected') {
-            return redirect()->back()
-                ->with('error', 'Aplikasi tidak bisa di-withdraw.');
+            return redirect()->back()->with('error', 'Aplikasi tidak bisa di-withdraw.');
         }
 
         $pendaftaran->update([

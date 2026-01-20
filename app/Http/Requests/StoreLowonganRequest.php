@@ -30,6 +30,7 @@ class StoreLowonganRequest extends FormRequest
             'tanggal_selesai' => 'required|date|after:tanggal_mulai',
             'persyaratan' => 'nullable|string|max:2000',
             'benefit' => 'nullable|string|max:1000',
+            'eselon3_id' => ['required', 'exists:eselon3,id'],
         ];
     }
 

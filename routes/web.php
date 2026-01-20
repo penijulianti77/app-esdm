@@ -19,34 +19,46 @@ Route::middleware([
     config('jetstream.auth_session'),
     'verified',
 ])->group(function () {
-    // Dashboard route
+
+    // --- DASHBOARD ---
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Lowongan routes (Internship Positions)
+    // --- LOWONGAN (Internship Positions) ---
     Route::resource('lowongan', LowonganController::class);
-    Route::post('lowongan/{lowongan}/verify', [LowonganController::class, 'verify'])->name('lowongan.verify');
-    Route::post('lowongan/{lowongan}/approve', [LowonganController::class, 'approve'])->name('lowongan.approve');
-    Route::post('lowongan/{lowongan}/reject', [LowonganController::class, 'reject'])->name('lowongan.reject');
-    Route::post('lowongan/{lowongan}/reject-approval', [LowonganController::class, 'rejectApproval'])->name('lowongan.reject-approval');
 
-    // Pendaftaran routes (Application)
+    // [FIX] Menggunakan PATCH sesuai form di View
+    Route::patch('lowongan/{lowongan}/verify', [LowonganController::class, 'verify'])->name('lowongan.verify');
+    Route::patch('lowongan/{lowongan}/approve', [LowonganController::class, 'approve'])->name('lowongan.approve');
+    Route::patch('lowongan/{lowongan}/reject', [LowonganController::class, 'reject'])->name('lowongan.reject');
+    // [FIX] Nama route disesuaikan camelCase agar cocok dengan controller/view
+    Route::patch('lowongan/{lowongan}/reject-approval', [LowonganController::class, 'rejectApproval'])->name('lowongan.rejectApproval');
+
+    // --- PENDAFTARAN (Application) ---
     Route::prefix('pendaftaran')->group(function () {
         Route::get('/', [PendaftaranController::class, 'index'])->name('pendaftaran.index');
-        Route::get('/lowongan/{lowongan}/apply', [PendaftaranController::class, 'applyForm'])->name('pendaftaran.apply-form');
-        Route::post('/lowongan/{lowongan}/apply', [PendaftaranController::class, 'store'])->name('pendaftaran.store');
-        Route::get('{pendaftaran}', [PendaftaranController::class, 'show'])->name('pendaftaran.show');
+
+        // Rute spesifik (Harus di ATAS rute {pendaftaran})
         Route::get('my-applications', [PendaftaranController::class, 'myApplications'])->name('pendaftaran.my-applications');
+
+        // [FIX] Nama route diubah jadi 'pendaftaran.create' agar cocok dengan tombol "Lamar Sekarang" di view
+        Route::get('/lowongan/{lowongan}/apply', [PendaftaranController::class, 'applyForm'])->name('pendaftaran.create');
+        Route::post('/lowongan/{lowongan}/apply', [PendaftaranController::class, 'store'])->name('pendaftaran.store');
+
+        // Rute Wildcard {pendaftaran} (Harus paling BAWAH)
+        Route::get('{pendaftaran}', [PendaftaranController::class, 'show'])->name('pendaftaran.show');
+
+        // Aksi Approval/Reject Pendaftaran (Biasanya PATCH/PUT lebih tepat, tapi POST juga bisa jika form tidak pakai @method)
         Route::post('{pendaftaran}/accept', [PendaftaranController::class, 'accept'])->name('pendaftaran.accept');
         Route::post('{pendaftaran}/reject', [PendaftaranController::class, 'reject'])->name('pendaftaran.reject');
         Route::post('{pendaftaran}/withdraw', [PendaftaranController::class, 'withdraw'])->name('pendaftaran.withdraw');
     });
 
-    // Peserta Aktif routes (Active Participants)
+    // --- PESERTA AKTIF ---
     Route::resource('peserta-aktif', PesertaAktifController::class);
     Route::post('peserta-aktif/{pesertaAktif}/complete', [PesertaAktifController::class, 'complete'])->name('peserta-aktif.complete');
     Route::post('peserta-aktif/{pesertaAktif}/cancel', [PesertaAktifController::class, 'cancel'])->name('peserta-aktif.cancel');
 
-    // Evaluasi routes (Evaluation)
+    // --- EVALUASI ---
     Route::prefix('evaluasi')->group(function () {
         Route::get('/', [EvaluasiController::class, 'index'])->name('evaluasi.index');
         Route::get('bulanan/{pesertaAktif}', [EvaluasiController::class, 'createBulanan'])->name('evaluasi.bulanan-form');
@@ -56,18 +68,21 @@ Route::middleware([
         Route::get('{evaluasi}', [EvaluasiController::class, 'show'])->name('evaluasi.show');
     });
 
-    // Mahasiswa routes (Student Profile)
+    // --- MAHASISWA PROFILE ---
     Route::prefix('mahasiswa')->group(function () {
         Route::get('/', [MahasiswaController::class, 'index'])->name('mahasiswa.index');
         Route::get('profile', [MahasiswaController::class, 'show'])->name('mahasiswa.show');
+
+        // [NOTE] Pastikan controller MahasiswaController::edit menghandle logic edit sendiri/admin
         Route::get('edit', [MahasiswaController::class, 'edit'])->name('mahasiswa.edit');
         Route::put('profile', [MahasiswaController::class, 'update'])->name('mahasiswa.update');
+
         Route::get('my-applications', [MahasiswaController::class, 'myApplications'])->name('mahasiswa.my-applications');
         Route::get('my-internships', [MahasiswaController::class, 'myInternships'])->name('mahasiswa.my-internships');
         Route::get('available-lowongan', [MahasiswaController::class, 'availableLowongan'])->name('mahasiswa.available-lowongan');
     });
 
-    // Report routes
+    // --- REPORTS ---
     Route::prefix('reports')->group(function () {
         Route::get('/', [ReportController::class, 'index'])->name('reports.index');
         Route::get('lowongan', [ReportController::class, 'lowongan'])->name('reports.lowongan');

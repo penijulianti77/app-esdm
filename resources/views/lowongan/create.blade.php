@@ -1,91 +1,105 @@
-@extends('layouts.app')
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+            {{ __('Buat Lowongan Baru') }}
+        </h2>
+    </x-slot>
 
-@section('title', 'Buat Lowongan')
+    <div class="py-12">
+        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
+            <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg p-8">
 
-@section('content')
-    <div class="page-header">
-        <a href="{{ route('lowongan.index') }}" style="color: #667eea; text-decoration: none;">← Kembali</a>
-        <h1>Buat Lowongan Magang Baru</h1>
+                <div class="mb-6 flex justify-between items-center">
+                    <h3 class="text-lg font-medium text-gray-900">Formulir Lowongan Magang</h3>
+                    <a href="{{ route('lowongan.index') }}" class="text-sm text-gray-500 hover:text-indigo-600">Batal</a>
+                </div>
+
+                <form action="{{ route('lowongan.store') }}" method="POST">
+                    @csrf
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="col-span-2">
+                            <x-label for="posisi" value="Posisi / Judul Lowongan" />
+                            <x-input id="posisi" class="block mt-1 w-full" type="text" name="posisi"
+                                :value="old('posisi')" required autofocus placeholder="Contoh: Web Developer Intern" />
+                            <x-input-error for="posisi" class="mt-2" />
+                        </div>
+
+                        <div class="col-span-2 md:col-span-1">
+                            <x-label for="eselon3_id" value="Unit Kerja / Bidang" />
+                            <select id="eselon3_id" name="eselon3_id"
+                                class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block mt-1 w-full">
+                                @foreach ($eselon3s as $unit)
+                                    <option value="{{ $unit->id }}">{{ $unit->nama }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="col-span-2 md:col-span-1">
+                            <x-label for="kuota" value="Kuota Peserta" />
+                            <x-input id="kuota" class="block mt-1 w-full" type="number" name="kuota"
+                                :value="old('kuota')" required min="1" />
+                        </div>
+
+                        <div>
+                            <x-label for="tanggal_mulai" value="Tanggal Mulai" />
+                            <x-input id="tanggal_mulai" class="block mt-1 w-full" type="date" name="tanggal_mulai"
+                                required />
+                        </div>
+                        <div>
+                            <x-label for="tanggal_selesai" value="Tanggal Selesai" />
+                            <x-input id="tanggal_selesai" class="block mt-1 w-full" type="date"
+                                name="tanggal_selesai" required />
+                        </div>
+
+                        <div class="col-span-2">
+                            <x-label for="status" value="Status Awal" />
+                            <select id="status" name="status"
+                                class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block mt-1 w-full bg-gray-50">
+                                <option value="draft">Draft (Disarankan - Perlu Verifikasi)</option>
+                                <option value="published">Published (Langsung Tayang - Hanya untuk Tes)</option>
+                            </select>
+                            <p class="text-xs text-gray-500 mt-1">Pilih 'Draft' agar bisa diverifikasi dulu oleh
+                                Anda/Atasan.</p>
+                        </div>
+
+                        <div class="col-span-2">
+                            <x-label for="deskripsi" value="Deskripsi Pekerjaan" />
+                            <textarea id="deskripsi" name="deskripsi" rows="4"
+                                class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block mt-1 w-full"
+                                required>{{ old('deskripsi') }}</textarea>
+                        </div>
+
+                        <div class="col-span-2">
+                            <x-label for="persyaratan" value="Kualifikasi / Persyaratan" />
+                            <textarea id="persyaratan" name="persyaratan" rows="4"
+                                class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block mt-1 w-full"
+                                required>{{ old('persyaratan') }}</textarea>
+                        </div>
+                    </div>
+                    <div class="col-span-2">
+                        <x-label for="persyaratan" value="Kualifikasi / Persyaratan" />
+                        <textarea id="persyaratan" name="persyaratan" rows="4"
+                            class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block mt-1 w-full"
+                            required>{{ old('persyaratan') }}</textarea>
+                    </div>
+
+                    <div class="col-span-2">
+                        <x-label for="tunjangan" value="Tunjangan / Benefit (Opsional)" />
+                        <textarea id="tunjangan" name="tunjangan" rows="3"
+                            class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block mt-1 w-full"
+                            placeholder="Contoh: Uang saku, Sertifikat, Makan siang">{{ old('tunjangan') }}</textarea>
+                        <p class="text-xs text-gray-500 mt-1">Kosongkan jika tidak ada.</p>
+                    </div>
+            </div>
+            <div class="flex items-center justify-end mt-8">
+                <div class="flex items-center justify-end mt-8">
+                    <x-button class="ml-4">
+                        {{ __('Simpan Lowongan') }}
+                    </x-button>
+                </div>
+                </form>
+            </div>
+        </div>
     </div>
-
-    <div class="card" style="max-width: 700px;">
-        <form action="{{ route('lowongan.store') }}" method="POST">
-            @csrf
-
-            <div class="form-group">
-                <label for="posisi">Posisi / Jabatan *</label>
-                <input type="text" id="posisi" name="posisi" required value="{{ old('posisi') }}" placeholder="Contoh: Programmer, Analyst, dll">
-                @error('posisi')
-                    <small style="color: #e74c3c;">{{ $message }}</small>
-                @enderror
-            </div>
-
-            <div class="form-group">
-                <label for="eselon3_id">Bidang / Divisi *</label>
-                <select id="eselon3_id" name="eselon3_id" required>
-                    <option value="">-- Pilih Bidang --</option>
-                    @foreach($eselon3s ?? [] as $eselon3)
-                        <option value="{{ $eselon3->id }}" {{ old('eselon3_id') == $eselon3->id ? 'selected' : '' }}>
-                            {{ $eselon3->nama }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('eselon3_id')
-                    <small style="color: #e74c3c;">{{ $message }}</small>
-                @enderror
-            </div>
-
-            <div class="form-group">
-                <label for="kuota">Kuota / Jumlah Peserta *</label>
-                <input type="number" id="kuota" name="kuota" required min="1" value="{{ old('kuota') }}" placeholder="Jumlah peserta yang dibutuhkan">
-                @error('kuota')
-                    <small style="color: #e74c3c;">{{ $message }}</small>
-                @enderror
-            </div>
-
-            <div class="form-group">
-                <label for="deskripsi">Deskripsi Lowongan *</label>
-                <textarea id="deskripsi" name="deskripsi" required rows="5" placeholder="Jelaskan tentang lowongan ini...">{{ old('deskripsi') }}</textarea>
-                @error('deskripsi')
-                    <small style="color: #e74c3c;">{{ $message }}</small>
-                @enderror
-            </div>
-
-            <div class="form-group">
-                <label for="persyaratan">Persyaratan *</label>
-                <textarea id="persyaratan" name="persyaratan" required rows="4" placeholder="Sebutkan persyaratan-persyaratan...">{{ old('persyaratan') }}</textarea>
-                @error('persyaratan')
-                    <small style="color: #e74c3c;">{{ $message }}</small>
-                @enderror
-            </div>
-
-            <div class="form-group">
-                <label for="tunjangan">Tunjangan / Benefit</label>
-                <textarea id="tunjangan" name="tunjangan" rows="3" placeholder="Tunjangan dan benefit yang ditawarkan...">{{ old('tunjangan') }}</textarea>
-            </div>
-
-            <div class="form-group">
-                <label for="durasi_awal">Tanggal Mulai</label>
-                <input type="date" id="durasi_awal" name="durasi_awal" value="{{ old('durasi_awal') }}">
-            </div>
-
-            <div class="form-group">
-                <label for="durasi_akhir">Tanggal Selesai</label>
-                <input type="date" id="durasi_akhir" name="durasi_akhir" value="{{ old('durasi_akhir') }}">
-            </div>
-
-            <div class="form-group">
-                <label for="status">Status</label>
-                <select id="status" name="status">
-                    <option value="aktif" {{ old('status') === 'aktif' ? 'selected' : '' }}>Aktif</option>
-                    <option value="nonaktif" {{ old('status') === 'nonaktif' ? 'selected' : '' }}>Non-aktif</option>
-                </select>
-            </div>
-
-            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
-                <button type="submit" class="btn">✅ Simpan Lowongan</button>
-                <a href="{{ route('lowongan.index') }}" class="btn btn-secondary">Batal</a>
-            </div>
-        </form>
-    </div>
-@endsection
+</x-app-layout>

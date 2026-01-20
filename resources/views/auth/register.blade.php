@@ -1,172 +1,138 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - ESDM Internship Management System</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        .register-container {
-            animation: slideInUp 0.6s ease-out;
-        }
-        @keyframes slideInUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        .input-focus:focus {
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-        }
-    </style>
-</head>
-<body>
-    <div class="register-container w-full max-w-md mx-4">
-        <!-- Main Card -->
-        <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
-            <!-- Header Section -->
-            <div class="bg-gradient-to-r from-blue-600 to-purple-600 px-8 py-10 text-center">
-                <div class="mb-4">
-                    <div class="inline-block bg-white rounded-full p-4 shadow-lg">
-                        <svg class="w-12 h-12 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path>
+<x-guest-layout>
+    <div class="flex min-h-screen bg-white">
+
+        {{-- BAGIAN KIRI: BRANDING & IMAGE (Hidden di Mobile) --}}
+        <div class="hidden lg:flex w-1/2 bg-slate-900 relative justify-center items-center overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-tr from-slate-900 to-indigo-900 opacity-90 z-10"></div>
+            <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80"
+                alt="Team" class="absolute inset-0 h-full w-full object-cover">
+
+            <div class="relative z-20 p-12 text-white">
+                <h2 class="text-4xl font-extrabold mb-6 leading-tight">Mulai Perjalanan Karirmu <br>Bersama <span
+                        class="text-indigo-400">ESDM</span>.</h2>
+                <ul class="space-y-4 text-lg text-slate-300">
+                    <li class="flex items-center">
+                        <svg class="w-6 h-6 mr-3 text-green-400" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7">
+                            </path>
                         </svg>
-                    </div>
-                </div>
-                <h1 class="text-3xl font-bold text-white mb-2">ESDM</h1>
-                <p class="text-blue-100">Internship Management System</p>
+                        Pengalaman Kerja Nyata
+                    </li>
+                    <li class="flex items-center">
+                        <svg class="w-6 h-6 mr-3 text-green-400" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg>
+                        Bimbingan Mentor Ahli
+                    </li>
+                    <li class="flex items-center">
+                        <svg class="w-6 h-6 mr-3 text-green-400" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg>
+                        Sertifikat Resmi Kementerian
+                    </li>
+                </ul>
             </div>
+        </div>
 
-            <!-- Form Section -->
-            <div class="px-8 py-10">
-                <h2 class="text-2xl font-bold text-gray-800 mb-2 text-center">Create Account</h2>
-                <p class="text-gray-600 text-center text-sm mb-8">Join our internship management platform</p>
+        {{-- BAGIAN KANAN: FORM REGISTER --}}
+        <div class="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12 lg:p-24 bg-gray-50">
+            <div class="w-full max-w-md space-y-6">
 
-                <!-- Validation Errors -->
-                @if ($errors->any())
-                    <div class="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-                        <p class="text-sm font-semibold text-red-800 mb-2">⚠️ Registration Failed</p>
-                        @foreach ($errors->all() as $error)
-                            <p class="text-sm text-red-700">• {{ $error }}</p>
-                        @endforeach
-                    </div>
-                @endif
+                {{-- Mobile Logo --}}
+                <div class="lg:hidden text-center mb-8">
+                    <h2 class="text-2xl font-bold text-gray-900">SIM2 ESDM</h2>
+                </div>
 
-                <form method="POST" action="{{ route('register') }}" class="space-y-4">
+                <div>
+                    <h2 class="text-3xl font-bold text-gray-900 tracking-tight">Buat Akun Baru 🚀</h2>
+                    <p class="mt-2 text-sm text-gray-600">
+                        Isi data diri Anda untuk membuat akun mahasiswa magang.
+                    </p>
+                </div>
+
+                <x-validation-errors class="mb-4" />
+
+                <form method="POST" action="{{ route('register') }}" class="mt-8 space-y-4">
                     @csrf
 
-                    <!-- Name Input -->
                     <div>
-                        <label for="name" class="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
-                        <input 
-                            id="name" 
-                            class="input-focus w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
-                            type="text" 
-                            name="name" 
-                            value="{{ old('name') }}" 
-                            required 
-                            autofocus 
-                            placeholder="Your full name"
-                        />
+                        <label for="name" class="block text-sm font-medium text-gray-700">Nama Lengkap</label>
+                        <div class="mt-1">
+                            <input id="name" name="name" type="text" autocomplete="name" required
+                                class="block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                                placeholder="Contoh: Budi Santoso" value="{{ old('name') }}">
+                        </div>
                     </div>
 
-                    <!-- Email Input -->
                     <div>
-                        <label for="email" class="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
-                        <input 
-                            id="email" 
-                            class="input-focus w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
-                            type="email" 
-                            name="email" 
-                            value="{{ old('email') }}" 
-                            required 
-                            placeholder="your.email@example.com"
-                        />
+                        <label for="email" class="block text-sm font-medium text-gray-700">Alamat Email</label>
+                        <div class="mt-1">
+                            <input id="email" name="email" type="email" autocomplete="email" required
+                                class="block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                                placeholder="nama@universitas.ac.id" value="{{ old('email') }}">
+                        </div>
                     </div>
 
-                    <!-- Password Input -->
                     <div>
-                        <label for="password" class="block text-sm font-semibold text-gray-700 mb-2">Password</label>
-                        <input 
-                            id="password" 
-                            class="input-focus w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
-                            type="password" 
-                            name="password" 
-                            required 
-                            placeholder="At least 8 characters"
-                        />
-                        <p class="text-xs text-gray-500 mt-1">Must be at least 8 characters</p>
+                        <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                        <div class="mt-1">
+                            <input id="password" name="password" type="password" autocomplete="new-password" required
+                                class="block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                                placeholder="Minimal 8 karakter">
+                        </div>
                     </div>
 
-                    <!-- Password Confirmation -->
                     <div>
-                        <label for="password_confirmation" class="block text-sm font-semibold text-gray-700 mb-2">Confirm Password</label>
-                        <input 
-                            id="password_confirmation" 
-                            class="input-focus w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
-                            type="password" 
-                            name="password_confirmation" 
-                            required 
-                            placeholder="Re-enter your password"
-                        />
+                        <label for="password_confirmation" class="block text-sm font-medium text-gray-700">Konfirmasi
+                            Password</label>
+                        <div class="mt-1">
+                            <input id="password_confirmation" name="password_confirmation" type="password"
+                                autocomplete="new-password" required
+                                class="block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                                placeholder="Ulangi password">
+                        </div>
                     </div>
 
-                    <!-- Terms Checkbox -->
                     @if (Laravel\Jetstream\Jetstream::hasTermsAndPrivacyPolicyFeature())
                         <div class="flex items-start mt-4">
-                            <input 
-                                type="checkbox" 
-                                id="terms" 
-                                name="terms" 
-                                required 
-                                class="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500 mt-1"
-                            />
-                            <label for="terms" class="ml-2 text-xs text-gray-600">
-                                I agree to the 
-                                <a target="_blank" href="{{ route('terms.show') }}" class="text-blue-600 hover:text-blue-800 font-semibold underline">Terms of Service</a>
-                                and
-                                <a target="_blank" href="{{ route('policy.show') }}" class="text-blue-600 hover:text-blue-800 font-semibold underline">Privacy Policy</a>
-                            </label>
+                            <div class="flex items-center h-5">
+                                <input id="terms" name="terms" type="checkbox" required
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded cursor-pointer">
+                            </div>
+                            <div class="ml-2 text-sm">
+                                <label for="terms" class="font-medium text-gray-700 cursor-pointer">
+                                    Saya setuju dengan <a target="_blank" href="{{ route('terms.show') }}"
+                                        class="underline text-indigo-600 hover:text-indigo-900">Syarat & Ketentuan</a>
+                                    dan <a target="_blank" href="{{ route('policy.show') }}"
+                                        class="underline text-indigo-600 hover:text-indigo-900">Kebijakan Privasi</a>.
+                                </label>
+                            </div>
                         </div>
                     @endif
 
-                    <!-- Register Button -->
-                    <button 
-                        type="submit" 
-                        class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold py-3 px-4 rounded-lg transition transform hover:scale-105 mt-8"
-                    >
-                        Create Account
-                    </button>
+                    <div class="pt-2">
+                        <button type="submit"
+                            class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150 ease-in-out transform hover:-translate-y-0.5">
+                            Daftar Akun
+                        </button>
+                    </div>
                 </form>
 
-                <!-- Login Link -->
-                <div class="mt-6 pt-6 border-t border-gray-200 text-center">
-                    <p class="text-gray-600 text-sm">
-                        Already have an account?
-                        <a href="{{ route('login') }}" class="text-blue-600 hover:text-blue-800 font-bold">Sign in here</a>
+                <div class="mt-6 text-center">
+                    <p class="text-sm text-gray-600">
+                        Sudah punya akun?
+                        <a href="{{ route('login') }}"
+                            class="font-bold text-indigo-600 hover:text-indigo-500 transition">
+                            Masuk di sini
+                        </a>
                     </p>
                 </div>
             </div>
         </div>
-
-        <!-- Info Box -->
-        <div class="mt-8 bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-6 text-white max-w-md">
-            <p class="text-sm font-semibold mb-3">📌 Admin Accounts Available</p>
-            <p class="text-xs opacity-90">Use test accounts to explore the system without registration:</p>
-            <p class="text-xs opacity-75 mt-2">Email: admin1@esdm.gov.id | Password: password</p>
-        </div>
     </div>
-</body>
-</html>
+</x-guest-layout>

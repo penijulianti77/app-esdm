@@ -1,67 +1,76 @@
-@extends('layouts.app')
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+            {{ __('Lamar Lowongan Magang') }}
+        </h2>
+    </x-slot>
 
-@section('title', 'Buat Aplikasi Pendaftaran')
+    <div class="py-12">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg p-6">
 
-@section('content')
-    <div class="page-header">
-        <a href="{{ route('pendaftaran.index') }}" style="color: #667eea; text-decoration: none;">← Kembali</a>
-        <h1>Buat Aplikasi Pendaftaran</h1>
+                <div class="mb-6">
+                    {{-- Pastikan lowongan->id ada --}}
+                    <a href="{{ route('lowongan.show', $lowongan->id) }}"
+                        class="inline-flex items-center text-sm text-indigo-600 hover:text-indigo-900 font-medium transition duration-150 ease-in-out">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                        </svg>
+                        Batal & Kembali ke Detail Lowongan
+                    </a>
+                </div>
+
+                <div class="bg-indigo-50 border-l-4 border-indigo-400 p-4 mb-6">
+                    <p class="text-sm text-indigo-700">
+                        Anda sedang melamar untuk posisi: <span
+                            class="font-bold">{{ $lowongan->judul ?? $lowongan->posisi }}</span>
+                    </p>
+                </div>
+
+                <form action="{{ route('pendaftaran.store', $lowongan->id) }}" method="POST"
+                    enctype="multipart/form-data">
+                    @csrf
+
+                    <div class="grid grid-cols-1 gap-6">
+
+                        <div>
+                            <x-label for="surat_motivasi" value="{{ __('Surat Motivasi (Cover Letter)') }}" />
+                            <textarea id="surat_motivasi" name="surat_motivasi" rows="6"
+                                class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block mt-1 w-full"
+                                placeholder="Jelaskan mengapa Anda kandidat yang tepat..." required>{{ old('surat_motivasi') }}</textarea>
+                            <x-input-error for="surat_motivasi" class="mt-2" />
+                        </div>
+
+                        <div>
+                            <x-label for="pengalaman" value="{{ __('Pengalaman / Keahlian (Opsional)') }}" />
+                            <textarea id="pengalaman" name="pengalaman" rows="4"
+                                class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block mt-1 w-full"
+                                placeholder="Sebutkan skill teknis atau pengalaman organisasi...">{{ old('pengalaman') }}</textarea>
+                            <x-input-error for="pengalaman" class="mt-2" />
+                        </div>
+
+                        <div>
+                            <x-label for="dokumen" value="{{ __('Upload CV / Portofolio (PDF/DOC, Max 5MB)') }}" />
+                            <input type="file" id="dokumen" name="dokumen" accept=".pdf,.doc,.docx"
+                                class="mt-1 block w-full text-sm text-gray-500
+                                file:mr-4 file:py-2 file:px-4
+                                file:rounded-full file:border-0
+                                file:text-sm file:font-semibold
+                                file:bg-indigo-50 file:text-indigo-700
+                                hover:file:bg-indigo-100
+                            " />
+                            <x-input-error for="dokumen" class="mt-2" />
+                        </div>
+
+                        <div class="flex items-center justify-end mt-4">
+                            <x-button class="ml-4">
+                                {{ __('📤 Kirim Lamaran') }}
+                            </x-button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
-
-    <div class="card" style="max-width: 600px;">
-        <form action="{{ route('pendaftaran.store') }}" method="POST" enctype="multipart/form-data">
-            @csrf
-
-            <div style="margin-bottom: 1.5rem;">
-                <label for="lowongan_id" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Lowongan Pekerjaan</label>
-                <select id="lowongan_id" name="lowongan_id" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;" required>
-                    <option value="">-- Pilih Lowongan --</option>
-                    @forelse($lowongans as $lowongan)
-                        <option value="{{ $lowongan->id }}" {{ old('lowongan_id') == $lowongan->id ? 'selected' : '' }}>
-                            {{ $lowongan->posisi }} - {{ $lowongan->eselon3?->nama ?? '-' }}
-                        </option>
-                    @empty
-                        <option value="" disabled>Tidak ada lowongan tersedia</option>
-                    @endforelse
-                </select>
-                @error('lowongan_id')
-                    <span style="color: #d32f2f; font-size: 0.9rem;">{{ $message }}</span>
-                @enderror
-            </div>
-
-            <div style="margin-bottom: 1.5rem;">
-                <label for="dokumen" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">File Dokumen (CV/Portofolio)</label>
-                <input type="file" id="dokumen" name="dokumen" accept=".pdf,.doc,.docx" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;">
-                <small style="color: #666;">Format: PDF, DOC, DOCX (Max 5MB)</small>
-                @error('dokumen')
-                    <span style="color: #d32f2f; font-size: 0.9rem;">{{ $message }}</span>
-                @enderror
-            </div>
-
-            <div style="margin-bottom: 1.5rem;">
-                <label for="surat_motivasi" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Surat Motivasi</label>
-                <textarea id="surat_motivasi" name="surat_motivasi" rows="5" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;" placeholder="Jelaskan mengapa Anda tertarik dengan posisi ini...">{{ old('surat_motivasi') }}</textarea>
-                @error('surat_motivasi')
-                    <span style="color: #d32f2f; font-size: 0.9rem;">{{ $message }}</span>
-                @enderror
-            </div>
-
-            <div style="margin-bottom: 1.5rem;">
-                <label for="pengalaman" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Pengalaman Kerja (Opsional)</label>
-                <textarea id="pengalaman" name="pengalaman" rows="4" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;" placeholder="Ceritakan pengalaman kerja atau proyek yang relevan...">{{ old('pengalaman') }}</textarea>
-                @error('pengalaman')
-                    <span style="color: #d32f2f; font-size: 0.9rem;">{{ $message }}</span>
-                @enderror
-            </div>
-
-            <div style="margin-top: 2rem; display: flex; gap: 1rem;">
-                <button type="submit" class="btn" style="flex: 1; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; cursor: pointer;">
-                    📤 Kirim Aplikasi
-                </button>
-                <a href="{{ route('pendaftaran.index') }}" class="btn" style="flex: 1; text-align: center;">
-                    ✖️ Batal
-                </a>
-            </div>
-        </form>
-    </div>
-@endsection
+</x-app-layout>
